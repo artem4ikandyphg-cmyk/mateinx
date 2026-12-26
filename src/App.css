@@ -409,6 +409,7 @@ button:active:not(:disabled) {
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   overflow: hidden;
   border-radius: 5px;
   box-shadow: 0 25px 65px rgba(0, 0, 0, 0.42);
@@ -689,9 +690,10 @@ button:active:not(:disabled) {
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 1 / 1;
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   overflow: hidden;
   border-radius: 3px;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.28);
@@ -704,6 +706,7 @@ button:active:not(:disabled) {
   align-items: center;
   justify-content: center;
   min-width: 0;
+  min-height: 0;
   aspect-ratio: 1;
   border: 0;
   padding: 0;
@@ -1363,7 +1366,6 @@ input {
   }
 
   .chessboard {
-    grid-template-rows: repeat(8, minmax(0, 1fr));
     touch-action: manipulation;
   }
 

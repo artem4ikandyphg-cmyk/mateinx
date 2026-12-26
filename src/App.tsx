@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { PointerEvent } from 'react';
@@ -21,6 +22,11 @@ type GameMode = 'computer' | 'local' | 'online';
 type Color = 'w' | 'b';
 type Premove = { from: Square; to: Square };
 type Arrow = { from: Square; to: Square; color: string };
+type PromotionChoice = {
+  from: Square;
+  to: Square;
+  color: Color;
+};
 
 const timeControls = [
   { label: '1+0', name: 'Пуля' },
@@ -82,6 +88,8 @@ function App() {
   const [arrows, setArrows] = useState<Arrow[]>([]);
   const [flipped, setFlipped] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
+  const [pendingPromotion, setPendingPromotion] =
+    useState<PromotionChoice | null>(null);
 
   const [gameStarted, setGameStarted] = useState(false);
   const [gameMode, setGameMode] = useState<GameMode>('computer');
@@ -193,13 +201,54 @@ function App() {
     setTimeoutColor(color);
     setIsThinking(false);
     pendingMoveRef.current = null;
+    setPendingPromotion(null);
     clearPremove();
     playChessSound('gameEnd');
   }
 
+  function completePromotion(promotion: 'q' | 'r' | 'b' | 'n') {
+    if (!pendingPromotion) return;
+
+    const current = gameRef.current;
+    const next = cloneGame(current);
+
+    try {
+      const playedMove = next.move({
+        from: pendingPromotion.from,
+        to: pendingPromotion.to,
+        promotion,
+      });
+
+      playMoveEffect(playedMove, next, 'move');
+      addIncrement(pendingPromotion.color);
+
+      setArrows([]);
+      clearSelection();
+      clearPremove();
+      refreshGame(next);
+      setPendingPromotion(null);
+
+      if (
+        gameMode === 'computer' &&
+        !next.isGameOver() &&
+        next.turn() === 'b'
+      ) {
+        requestComputerMove(next);
+      }
+    } catch (error) {
+      console.error('Ошибка превращения пешки:', error);
+      setPendingPromotion(null);
+    }
+  }
+
   // Часы
   useEffect(() => {
-    if (!gameStarted || game.isGameOver() || timeoutColor !== null) return;
+    if (
+      !gameStarted ||
+      game.isGameOver() ||
+      timeoutColor !== null ||
+      pendingPromotion !== null
+    ) return;
 
     const activeColor = game.turn();
     const key = activeColor === 'w' ? 'white' : 'black';
@@ -215,12 +264,12 @@ function App() {
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [gameStarted, game, timeoutColor]);
+  }, [gameStarted, game, timeoutColor, pendingPromotion]);
 
   // Клавиатурная навигация
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (!gameStarted) return;
+      if (!gameStarted || pendingPromotion) return;
 
       const target = event.target as HTMLElement | null;
 
@@ -267,7 +316,7 @@ function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameStarted, viewedPly, history.length]);
+  }, [gameStarted, viewedPly, history.length, pendingPromotion]);
 
   // Stockfish
   useEffect(() => {
@@ -339,27 +388,52 @@ function App() {
         const queued = premoveRef.current;
         clearPremove();
 
+        let promotionPending = false;
+
         if (queued && !next.isGameOver()) {
           try {
-            const premoveResult = next.move({
-              from: queued.from,
-              to: queued.to,
-              promotion: 'q',
-            });
+            const queuedPiece = next.get(queued.from);
 
-            if (premoveResult) {
-              playMoveEffect(premoveResult, next, 'move');
-              addIncrement('w');
+            if (
+              queuedPiece?.type === 'p' &&
+              (queued.to[1] === '8' || queued.to[1] === '1')
+            ) {
+              refreshGame(next);
+
+              setPendingPromotion({
+                from: queued.from,
+                to: queued.to,
+                color: 'w',
+              });
+
+              promotionPending = true;
+            } else {
+              const premoveResult = next.move({
+                from: queued.from,
+                to: queued.to,
+              });
+
+              if (premoveResult) {
+                playMoveEffect(premoveResult, next, 'move');
+                addIncrement('w');
+              }
             }
           } catch {
             // Нелегальный premove отменяется.
           }
         }
 
-        refreshGame(next);
+        if (!promotionPending) {
+          refreshGame(next);
+        }
+
         setIsThinking(false);
 
-        if (!next.isGameOver() && next.turn() === 'b') {
+        if (
+          !promotionPending &&
+          !next.isGameOver() &&
+          next.turn() === 'b'
+        ) {
           requestComputerMoveRef.current(next);
         }
       } catch (error) {
@@ -426,6 +500,7 @@ function App() {
     refreshGame(new Chess());
     clearSelection();
     clearPremove();
+    setPendingPromotion(null);
     setArrows([]);
     setFlipped(false);
     setIsThinking(false);
@@ -444,6 +519,7 @@ function App() {
     refreshGame(new Chess());
     clearSelection();
     clearPremove();
+    setPendingPromotion(null);
     setArrows([]);
     setFlipped(false);
     setIsThinking(false);
@@ -460,6 +536,7 @@ function App() {
     refreshGame(new Chess());
     clearSelection();
     clearPremove();
+    setPendingPromotion(null);
     setArrows([]);
     setFlipped(false);
     setIsThinking(false);
@@ -473,6 +550,7 @@ function App() {
     gameVersionRef.current += 1;
     pendingMoveRef.current = null;
     clearPremove();
+    setPendingPromotion(null);
     setArrows([]);
 
     const next = cloneGame(gameRef.current);
@@ -496,7 +574,11 @@ function App() {
   }
 
   function handleSquareClick(square: Square) {
-    if (viewedPly !== null || timeoutRef.current !== null) return;
+    if (
+      viewedPly !== null ||
+      timeoutRef.current !== null ||
+      pendingPromotion !== null
+    ) return;
 
     const current = gameRef.current;
 
@@ -545,13 +627,27 @@ function App() {
     }
 
     if (selected && legalMoves.includes(square)) {
+      const movingPiece = current.get(selected);
+
+      if (
+        movingPiece?.type === 'p' &&
+        (square[1] === '8' || square[1] === '1')
+      ) {
+        setPendingPromotion({
+          from: selected,
+          to: square,
+          color: current.turn(),
+        });
+
+        return;
+      }
+
       const next = cloneGame(current);
 
       try {
         const playedMove = next.move({
           from: selected,
           to: square,
-          promotion: 'q',
         });
 
         playMoveEffect(playedMove, next, 'move');
@@ -1298,6 +1394,53 @@ function App() {
             </div>
           </aside>
         </main>
+      )}
+
+      {pendingPromotion && (
+        <div className="result-overlay" style={{ zIndex: 1000 }}>
+          <div className="result-modal" style={{ maxWidth: 380 }}>
+            <span className="eyebrow">MATE IN X · ПРЕВРАЩЕНИЕ</span>
+            <h2>Выбери фигуру</h2>
+            <p>Во что превратить пешку?</p>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                gap: 10,
+                marginTop: 24,
+              }}
+            >
+              {([
+                ['q', 'Ферзь', '♕'],
+                ['r', 'Ладья', '♖'],
+                ['b', 'Слон', '♗'],
+                ['n', 'Конь', '♘'],
+              ] as const).map(([type, name, symbol]) => (
+                <button
+                  key={type}
+                  onClick={() => completePromotion(type)}
+                  style={{
+                    minWidth: 0,
+                    padding: '14px 4px',
+                    border: '1px solid #41483b',
+                    borderRadius: 10,
+                    background: '#292e27',
+                    color: '#e8ebe4',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <span style={{ fontSize: 38 }}>{symbol}</span>
+                  <strong style={{ fontSize: 12 }}>{name}</strong>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       )}
 
       {gameStarted && result && (

@@ -32,6 +32,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 13px;
+  touch-action: manipulation;
 }
 
 .online-back:hover {
@@ -84,8 +85,9 @@
 }
 
 .online-input {
+  display: block;
   width: 100%;
-  height: 46px;
+  height: 48px;
   padding: 0 14px;
   color: #e8ebe4;
   background: #171916;
@@ -93,8 +95,10 @@
   border-radius: 9px;
   outline: none;
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .online-input:focus {
@@ -113,7 +117,7 @@
 .online-secondary {
   display: flex;
   width: 100%;
-  min-height: 48px;
+  min-height: 49px;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -124,6 +128,7 @@
   font-size: 14px;
   font-weight: 750;
   transition: 0.18s ease;
+  touch-action: manipulation;
 }
 
 .online-primary {
@@ -178,6 +183,7 @@
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .online-lobby-note {
@@ -192,6 +198,8 @@
 .online-lobby-note strong {
   color: #dce2d5;
 }
+
+/* GAME LAYOUT */
 
 .online-game-layout {
   display: grid;
@@ -219,6 +227,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .online-room-code > span {
@@ -240,6 +249,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 40px;
   padding: 9px 12px;
   color: #cbd2c2;
   background: #252a23;
@@ -248,6 +258,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 11px;
+  touch-action: manipulation;
 }
 
 .online-room-code button:hover,
@@ -260,6 +271,7 @@
   min-height: 64px;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 10px 15px;
   background: #20231f;
   border: 1px solid #343a30;
@@ -270,12 +282,14 @@
   display: flex;
   align-items: center;
   gap: 11px;
+  min-width: 0;
 }
 
 .online-player-avatar {
   display: grid;
   width: 38px;
   height: 38px;
+  flex: 0 0 auto;
   place-items: center;
   color: #20231f;
   background: #c9cfc0;
@@ -291,6 +305,7 @@
 .online-player strong,
 .online-player span {
   display: block;
+  overflow-wrap: anywhere;
 }
 
 .online-player strong {
@@ -305,24 +320,34 @@
 }
 
 .online-player-color {
+  flex: 0 0 auto;
   color: #a3c77a;
   font-size: 11px;
   font-weight: 750;
 }
 
+/* CHESSBOARD */
+
 .online-board-area {
   display: flex;
   width: min(100%, 680px);
-  gap: 9px;
+  gap: 7px;
   margin: 13px auto;
+  align-items: stretch;
+  min-width: 0;
 }
 
 .online-ranks {
   display: flex;
+  flex: 0 0 14px;
   flex-direction: column;
   justify-content: space-around;
+  align-items: center;
   color: #92998b;
   font-size: 11px;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .online-board-column {
@@ -331,33 +356,49 @@
 }
 
 .online-board {
+  position: relative;
   display: grid;
   width: 100%;
-  aspect-ratio: 1;
-  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1 / 1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   overflow: hidden;
   border: 1px solid #41483b;
   border-radius: 4px;
   box-shadow: 0 16px 45px #00000035;
+  contain: layout paint;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .online-square {
   position: relative;
-  display: grid;
+  display: flex;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
   padding: 0;
+  margin: 0;
   border: 0;
-  cursor: default;
+  border-radius: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 100ms ease;
 }
 
 .online-square:disabled {
   opacity: 1;
-}
-
-.online-square:not(:disabled) {
-  cursor: pointer;
 }
 
 .online-light {
@@ -369,12 +410,15 @@
 }
 
 .online-square img {
+  display: block;
   z-index: 1;
   width: 88%;
   height: 88%;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
+  -webkit-user-select: none;
 }
 
 .online-selected {
@@ -387,34 +431,42 @@
 
 .online-legal {
   position: absolute;
+  z-index: 2;
   width: 27%;
   height: 27%;
   background: #27351c55;
   border-radius: 50%;
+  pointer-events: none;
 }
 
 .online-capture {
   width: 88%;
   height: 88%;
   background: transparent;
-  border: 5px solid #27351c77;
+  border: clamp(2px, 0.7vw, 5px) solid #27351c77;
   box-sizing: border-box;
 }
 
 .online-files {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   padding-top: 7px;
   color: #92998b;
   font-size: 11px;
+  line-height: 1;
   text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .online-bottom-player {
   margin-top: 5px;
 }
 
+/* SIDE PANEL */
+
 .online-side-panel {
+  min-width: 0;
   padding: 21px;
   background: #20231f;
   border: 1px solid #343a30;
@@ -431,6 +483,7 @@
 .online-side-icon {
   width: 43px;
   height: 43px;
+  flex: 0 0 auto;
 }
 
 .online-side-title h2 {
@@ -443,6 +496,7 @@
   background: #171916;
   border: 1px solid #343a30;
   border-radius: 10px;
+  overflow-wrap: anywhere;
 }
 
 .online-status-card .online-label {
@@ -474,6 +528,7 @@
 .online-room-details > div {
   display: flex;
   justify-content: space-between;
+  gap: 10px;
   padding: 12px 0;
   border-bottom: 1px solid #343a30;
   font-size: 12px;
@@ -485,6 +540,7 @@
 
 .online-room-details strong {
   color: #dce2d5;
+  text-align: right;
 }
 
 .online-history {
@@ -503,6 +559,7 @@
 .online-history-list {
   max-height: 230px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .online-history-row {
@@ -522,7 +579,7 @@
 .online-refresh {
   width: 100%;
   margin-top: 22px;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .online-side-footer {
@@ -537,6 +594,7 @@
 .online-live-dot {
   width: 7px;
   height: 7px;
+  flex: 0 0 auto;
   background: #a3c77a;
   border-radius: 50%;
   box-shadow: 0 0 10px #a3c77a88;
@@ -552,9 +610,16 @@
   }
 }
 
+/* TABLET */
+
 @media (max-width: 850px) {
   .online-game-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .online-game-main {
+    max-width: 680px;
   }
 
   .online-side-panel {
@@ -563,23 +628,163 @@
   }
 }
 
+/* PHONE */
+
 @media (max-width: 560px) {
   .online-lobby,
   .online-game-layout {
     width: calc(100% - 22px);
-    margin: 20px auto;
+    margin: 12px auto;
   }
 
   .online-lobby-card {
-    padding: 23px;
+    padding: 22px;
+    border-radius: 16px;
+  }
+
+  .online-lobby-icon {
+    margin-top: 20px;
+  }
+
+  .online-lobby-card h1 {
+    font-size: 27px;
   }
 
   .online-game-header {
     align-items: flex-start;
     flex-direction: column;
+    gap: 9px;
+    margin-bottom: 12px;
   }
 
   .online-room-code {
+    width: 100%;
     flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  .online-room-code > strong {
+    font-size: 17px;
+  }
+
+  .online-room-code button {
+    margin-left: auto;
+  }
+
+  .online-player-strip {
+    min-height: 57px;
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+
+  .online-player-avatar {
+    width: 33px;
+    height: 33px;
+    font-size: 22px;
+  }
+
+  .online-player {
+    gap: 8px;
+  }
+
+  .online-player strong {
+    font-size: 12px;
+  }
+
+  .online-player span {
+    font-size: 10px;
+  }
+
+  .online-player-color {
+    font-size: 10px;
+  }
+
+  .online-board-area {
+    width: 100%;
+    gap: 5px;
+    margin: 10px auto;
+  }
+
+  .online-ranks {
+    flex-basis: 12px;
+    font-size: 9px;
+  }
+
+  .online-board {
+    border-radius: 2px;
+  }
+
+  .online-files {
+    padding-top: 5px;
+    font-size: 9px;
+  }
+
+  .online-side-panel {
+    padding: 16px;
+  }
+
+  .online-history-list {
+    max-height: 180px;
+  }
+}
+
+/* SMALL PHONES */
+
+@media (max-width: 380px) {
+  .online-lobby-card {
+    padding: 18px;
+  }
+
+  .online-room-code {
+    gap: 7px;
+  }
+
+  .online-room-code button {
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  .online-player-color {
+    max-width: 65px;
+    text-align: right;
+  }
+
+  .online-side-panel {
+    padding: 13px;
+  }
+}
+
+/* TOUCH DEVICES */
+
+@media (hover: none) and (pointer: coarse) {
+  .online-square,
+  .online-primary,
+  .online-secondary,
+  .online-room-code button,
+  .online-refresh {
+    touch-action: manipulation;
+  }
+
+  .online-square:active {
+    filter: brightness(0.94);
+  }
+
+  .online-primary:hover,
+  .online-secondary:hover,
+  .online-room-code button:hover,
+  .online-refresh:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online-spin {
+    animation-duration: 2s;
+  }
+
+  .online-primary,
+  .online-secondary,
+  .online-square {
+    transition: none;
   }
 }
